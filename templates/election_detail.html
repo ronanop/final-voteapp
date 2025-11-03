@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}{{ election.title }} - Blockchain Voting System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .candidate-card {
+        cursor: pointer;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 3px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .candidate-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.1), transparent);
+        transition: left 0.5s;
+    }
+
+    .candidate-card:hover::before {
+        left: 100%;
+    }
+
+    .candidate-card:hover {
+        border-color: #6366f1;
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 
+            0 20px 25px -5px rgba(99, 102, 241, 0.3),
+            0 10px 10px -5px rgba(99, 102, 241, 0.2);
+    }
+
+    .candidate-card.selected {
+        border-color: #6366f1;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.15));
+        box-shadow: 
+            0 10px 15px -3px rgba(99, 102, 241, 0.5),
+            inset 0 0 0 2px rgba(99, 102, 241, 0.3);
+    }
+    
+    .election-header {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(71, 85, 105, 0.3);
+    }
+    
+    .candidate-card {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(71, 85, 105, 0.3);
+    }
+    
+    .candidate-card .card-title,
+    .candidate-card .card-text {
+        color: var(--text-primary);
+    }
+
+    .candidate-card input[type="radio"] {
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        accent-color: #6366f1;
+    }
+
+    .election-header {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="election-header">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h2 class="fw-bold mb-2 text-gradient">{{ election.title }}</h2>
+                            <p class="text-muted fs-5 mb-0">{{ election.description or 'No description available' }}</p>
+                        </div>
+                        {% if election.is_active %}
+                        <span class="badge bg-success" style="font-size: 1rem; padding: 0.75rem 1.25rem;">
+                            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> Active
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 mt-3">
+                        <span class="badge bg-primary badge-custom">
+                            <i class="bi bi-calendar-event me-2"></i>
+                            <span class="d-none d-sm-inline">Starts: </span>{{ election.start_date.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
+                        <span class="badge bg-primary badge-custom">
+                            <i class="bi bi-calendar-check me-2"></i>
+                            <span class="d-none d-sm-inline">Ends: </span>{{ election.end_date.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if has_voted %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-success">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-check-circle-fill me-3" style="font-size: 2rem;"></i>
+                <div>
+                    <h5 class="mb-1">You have already voted in this election</h5>
+                    <p class="mb-0">Your vote has been securely recorded on the blockchain.</p>
+                    <a href="{{ url_for('results', election_id=election.id) }}" class="alert-link mt-2 d-inline-block">
+                        <i class="bi bi-bar-chart-fill me-2"></i>View Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% elif not session.user_id %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-warning">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill me-3" style="font-size: 2rem;"></i>
+                <div>
+                    <h5 class="mb-1">Login Required</h5>
+                    <p class="mb-0">Please <a href="{{ url_for('login') }}" class="alert-link fw-semibold">login</a> to vote in this election.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-person-badge-fill me-2"></i>Candidates
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if candidates %}
+                    {% if has_voted or not session.user_id %}
+                        <div class="row g-4">
+                            {% for candidate in candidates %}
+                            <div class="col-md-6">
+                                <div class="card candidate-card" style="cursor: default;">
+                                    <div class="card-body">
+                                        <h5 class="card-title fw-bold mb-3">
+                                            <i class="bi bi-person-circle me-2"></i>{{ candidate.name }}
+                                        </h5>
+                                        <p class="card-text text-muted">{{ candidate.description or 'No description available' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <form id="voteForm">
+                            <input type="hidden" name="election_id" value="{{ election.id }}">
+                            <div class="row g-4">
+                                {% for candidate in candidates %}
+                                <div class="col-md-6">
+                                    <div class="card candidate-card" onclick="selectCandidate({{ candidate.id }})" id="candidate-{{ candidate.id }}">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-start">
+                                                <input type="radio" name="candidate_id" value="{{ candidate.id }}" id="radio-{{ candidate.id }}" required class="me-3 mt-1">
+                                                <div class="flex-grow-1">
+                                                    <h5 class="card-title fw-bold mb-2">
+                                                        <label for="radio-{{ candidate.id }}" style="cursor: pointer;">
+                                                            <i class="bi bi-person-circle me-2"></i>{{ candidate.name }}
+                                                        </label>
+                                                    </h5>
+                                                    <p class="card-text text-muted mb-0">{{ candidate.description or 'No description available' }}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="text-center mt-5">
+                                <button type="submit" class="btn btn-success btn-lg px-5 w-100 w-md-auto">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Submit Vote
+                                </button>
+                                <p class="text-muted mt-3 small">
+                                    <i class="bi bi-shield-check me-2"></i>Your vote will be permanently recorded on the blockchain
+                                </p>
+                            </div>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 5rem; color: #d1d5db;"></i>
+                        <p class="text-muted mt-3">No candidates available for this election.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('results', election_id=election.id) }}" class="btn btn-outline-primary flex-fill flex-md-grow-0">
+                <i class="bi bi-bar-chart-fill me-2"></i><span class="d-none d-sm-inline">View</span> Results
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary flex-fill flex-md-grow-0">
+                <i class="bi bi-arrow-left me-2"></i><span class="d-none d-sm-inline">Back to</span> Home
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function selectCandidate(candidateId) {
+        document.getElementById('radio-' + candidateId).checked = true;
+        document.querySelectorAll('.candidate-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        document.getElementById('candidate-' + candidateId).classList.add('selected');
+    }
+
+    document.getElementById('voteForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = {
+            election_id: parseInt(formData.get('election_id')),
+            candidate_id: parseInt(formData.get('candidate_id'))
+        };
+
+        if (!data.candidate_id) {
+            alert('Please select a candidate');
+            return;
+        }
+
+        const confirmed = confirm('Are you sure you want to submit your vote? This action cannot be undone.');
+        if (!confirmed) return;
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="loading"></span> Submitting...';
+        submitBtn.disabled = true;
+
+        try {
+            const response = await fetch('{{ url_for("vote") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert('✅ Vote submitted successfully! Your vote has been recorded on the blockchain.');
+                window.location.reload();
+            } else {
+                alert('❌ Error: ' + result.message);
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        } catch (error) {
+            alert('❌ An error occurred while submitting your vote. Please try again.');
+            console.error('Error:', error);
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

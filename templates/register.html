@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Blockchain Voting System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-5 col-md-7">
+        <div class="card">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="mb-4">
+                        <i class="bi bi-person-plus-fill" style="font-size: 4rem; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                    </div>
+                    <h2 class="fw-bold text-gradient mb-2">Create Account</h2>
+                    <p class="text-muted">Join the decentralized voting platform</p>
+                </div>
+                
+                <form method="POST" action="{{ url_for('register') }}" id="registerForm" novalidate>
+                    <div class="mb-4">
+                        <label for="username" class="form-label">
+                            <i class="bi bi-person-fill me-2"></i>Username
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="username" name="username" 
+                               value="{{ username if username else '' }}" required autofocus {% if otp_sent %}readonly{% endif %}>
+                        {% if otp_sent %}
+                        <small class="text-muted">Username cannot be changed after OTP is sent</small>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope-fill me-2"></i>Email Address
+                        </label>
+                        <input type="email" class="form-control form-control-lg" id="email" name="email" 
+                               value="{{ email if email else '' }}" required {% if otp_sent %}readonly{% endif %}>
+                        {% if otp_sent %}
+                        <small class="text-muted">Email cannot be changed after OTP is sent</small>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock-fill me-2"></i>Password
+                        </label>
+                        <input type="password" class="form-control form-control-lg" id="password" name="password" required>
+                    </div>
+
+                    <!-- OTP Section (initially hidden) -->
+                    <div class="mb-4" id="otpSection" style="display: {% if otp_sent %}block{% else %}none{% endif %};">
+                        <label for="otp_code" class="form-label">
+                            <i class="bi bi-shield-check me-2"></i>Email Verification OTP *
+                        </label>
+                        <div class="input-group">
+                            <input type="text" class="form-control form-control-lg" id="otp_code" name="otp_code" 
+                                   placeholder="Enter 6-digit OTP" maxlength="6" pattern="[0-9]{6}" {% if otp_sent %}required{% endif %}>
+                            <button type="button" class="btn btn-outline-primary" onclick="resendOTP()">
+                                <i class="bi bi-arrow-clockwise me-2"></i>Resend
+                            </button>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Check your email for the 6-digit OTP code. It expires in 10 minutes.
+                        </small>
+                    </div>
+
+                    <!-- Status Message -->
+                    <div id="statusMessage" class="alert alert-info" style="display: none;"></div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mb-4" id="submitBtn">
+                        <i class="bi bi-{% if otp_sent %}check-circle{% else %}person-plus{% endif %}-fill me-2"></i>
+                        <span id="submitText">{% if otp_sent %}Verify & Register{% else %}Continue{% endif %}</span>
+                    </button>
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-0">
+                            Already have an account? 
+                            <a href="{{ url_for('login') }}" class="text-decoration-none fw-semibold">Login here</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Debug: Test if script is loading
+    console.log('Registration script loaded');
+    
+    let otpSent = {{ 'true' if otp_sent else 'false' }};
+    console.log('Initial OTP sent status:', otpSent);
+
+    async function sendOTP() {
+        const email = document.getElementById('email').value;
+        const username = document.getElementById('username').value;
+
+        if (!email || !username) {
+            showStatus('Please fill in username and email first', 'warning');
+            return false;
+        }
+
+        // Validate email format
+        if (!email.includes('@') || !email.split('@')[1].includes('.')) {
+            showStatus('Please enter a valid email address', 'warning');
+            return false;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submitText');
+        const originalHtml = submitBtn.innerHTML;
+        
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending OTP...';
+        showStatus('Sending OTP to your email... Please wait.', 'info');
+
+        try {
+            const response = await fetch('{{ url_for("send_otp_endpoint") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email: email, username: username })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                otpSent = true;
+                showStatus('✅ OTP sent successfully! Please check your email inbox (also check spam folder).', 'success');
+                
+                // Show OTP section
+                const otpSection = document.getElementById('otpSection');
+                const otpCodeField = document.getElementById('otp_code');
+                if (otpSection) {
+                    otpSection.style.display = 'block';
+                }
+                if (otpCodeField) {
+                    otpCodeField.required = true;
+                    // Use setTimeout to ensure field is visible before focusing
+                    setTimeout(function() {
+                        try {
+                            otpCodeField.focus();
+                        } catch (e) {
+                            console.log('Could not focus OTP field:', e);
+                        }
+                    }, 50);
+                }
+                
+                // Make username and email readonly
+                const usernameField = document.getElementById('username');
+                const emailField = document.getElementById('email');
+                if (usernameField) {
+                    usernameField.readOnly = true;
+                }
+                if (emailField) {
+                    emailField.readOnly = true;
+                }
+                
+                // Update submit button
+                if (submitText) {
+                    submitText.textContent = 'Verify & Register';
+                }
+                submitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i><span>Verify & Register</span>';
+                submitBtn.disabled = false; // Ensure button is enabled
+                
+                console.log('OTP sent successfully. Form ready for OTP verification.');
+                return true;
+            } else {
+                showStatus('❌ Error: ' + result.message, 'danger');
+                return false;
+            }
+        } catch (error) {
+            console.error('Error sending OTP:', error);
+            showStatus('❌ Network error. Please check your connection and try again.', 'danger');
+            submitBtn.disabled = false;
+            if (!otpSent) {
+                submitBtn.innerHTML = originalHtml;
+            }
+            return false;
+        }
+    }
+
+    async function resendOTP() {
+        const email = document.getElementById('email').value;
+        if (!email) {
+            showStatus('Please enter your email address first', 'warning');
+            return;
+        }
+
+        const btn = event.target.closest('button');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('{{ url_for("resend_otp") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email: email })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showStatus('✅ OTP resent successfully! Check your email (also check spam folder).', 'success');
+            } else {
+                showStatus('❌ Error: ' + result.message, 'danger');
+            }
+        } catch (error) {
+            showStatus('❌ An error occurred. Please try again.', 'danger');
+            console.error('Error:', error);
+        } finally {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
+    }
+
+    function showStatus(message, type) {
+        const statusDiv = document.getElementById('statusMessage');
+        statusDiv.className = `alert alert-${type}`;
+        statusDiv.textContent = message;
+        statusDiv.style.display = 'block';
+        
+        // Auto-hide after 10 seconds for success/info messages
+        if (type === 'success' || type === 'info') {
+            setTimeout(() => {
+                if (statusDiv.style.display === 'block') {
+                    statusDiv.style.display = 'none';
+                }
+            }, 10000);
+        }
+    }
+
+    // Wait for DOM to be ready before attaching event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        const registerForm = document.getElementById('registerForm');
+        if (!registerForm) {
+            console.error('Register form not found!');
+            return;
+        }
+
+        console.log('Register form initialized. OTP sent:', otpSent);
+
+        // Handle form submission
+        registerForm.addEventListener('submit', async function(e) {
+            console.log('Form submitted. OTP sent status:', otpSent);
+            
+            if (!otpSent) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                try {
+                    // Validate form fields before sending OTP
+                    const username = document.getElementById('username').value.trim();
+                    const email = document.getElementById('email').value.trim();
+                    const password = document.getElementById('password').value;
+                    
+                    if (!username || !email || !password) {
+                        showStatus('Please fill in all required fields', 'warning');
+                        return false;
+                    }
+                    
+                    console.log('Sending OTP...');
+                    const success = await sendOTP();
+                    if (!success) {
+                        console.error('Failed to send OTP');
+                    }
+                    // Don't submit form yet, wait for OTP verification
+                    return false;
+                } catch (error) {
+                    console.error('Error in form submission handler:', error);
+                    showStatus('❌ An error occurred. Please try again.', 'danger');
+                    return false;
+                }
+            } else {
+                // OTP is sent, check if OTP is filled before allowing submission
+                const otpCode = document.getElementById('otp_code');
+                if (otpCode && !otpCode.value.trim()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showStatus('Please enter the OTP code', 'warning');
+                    otpCode.focus();
+                    return false;
+                }
+                // If OTP is filled, allow normal form submission
+                console.log('OTP entered, submitting form normally');
+                // Don't prevent default - let form submit
+            }
+        });
+        
+        // Ensure submit button is enabled and add click handler as fallback
+        const submitBtn = document.getElementById('submitBtn');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            
+            // Add click handler as fallback to ensure form submits
+            submitBtn.addEventListener('click', function(e) {
+                console.log('Submit button clicked. OTP sent:', otpSent);
+                
+                if (otpSent) {
+                    const otpCode = document.getElementById('otp_code');
+                    const otpValue = otpCode ? otpCode.value.trim() : '';
+                    
+                    console.log('OTP value:', otpValue);
+                    
+                    if (!otpValue) {
+                        // OTP not filled - prevent submission and show warning
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showStatus('Please enter the OTP code', 'warning');
+                        if (otpCode) {
+                            otpCode.focus();
+                        }
+                        return false;
+                    }
+                    
+                    // OTP is filled - validate all fields and submit
+                    const username = document.getElementById('username').value.trim();
+                    const email = document.getElementById('email').value.trim();
+                    const password = document.getElementById('password').value;
+                    
+                    if (!username || !email || !password) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showStatus('Please fill in all required fields', 'warning');
+                        return false;
+                    }
+                    
+                    console.log('All fields valid. Form will submit...');
+                    // Don't prevent default - let form submit naturally
+                }
+            });
+        }
+        
+        console.log('Form event listener attached successfully');
+
+        // Auto-focus OTP field if OTP is sent and field is visible
+        {% if otp_sent %}
+        setTimeout(function() {
+            const otpField = document.getElementById('otp_code');
+            const otpSection = document.getElementById('otpSection');
+            if (otpField && otpSection) {
+                // Check if the field is visible before focusing
+                const isVisible = otpSection.style.display !== 'none' && 
+                                  window.getComputedStyle(otpSection).display !== 'none';
+                if (isVisible) {
+                    try {
+                        otpField.focus();
+                        console.log('OTP field focused successfully');
+                    } catch (e) {
+                        console.log('Could not focus OTP field:', e);
+                    }
+                }
+            }
+        }, 100);
+        {% endif %}
+    });
+</script>
+{% endblock %}

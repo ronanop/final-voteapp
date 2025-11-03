@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Ensure table text is visible in dark theme */
+    .table {
+        background: rgba(30, 41, 59, 0.8) !important;
+        color: var(--text-primary) !important;
+    }
+    
+    .table th {
+        color: var(--text-primary) !important;
+        font-weight: 600;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.3)) !important;
+        border-color: rgba(71, 85, 105, 0.5) !important;
+    }
+    
+    .table td {
+        color: var(--text-primary) !important;
+        background: rgba(30, 41, 59, 0.6) !important;
+        border-color: rgba(71, 85, 105, 0.3) !important;
+    }
+    
+    .table td strong {
+        color: var(--text-primary) !important;
+    }
+    
+    .table tbody tr {
+        background: rgba(30, 41, 59, 0.6) !important;
+    }
+    
+    .table tbody tr td {
+        background: rgba(30, 41, 59, 0.6) !important;
+        color: var(--text-primary) !important;
+    }
+    
+    .table tbody tr:hover {
+        background: rgba(99, 102, 241, 0.2) !important;
+    }
+    
+    .table tbody tr:hover td {
+        background: rgba(99, 102, 241, 0.2) !important;
+        color: var(--text-primary) !important;
+    }
+    
+    .table thead th {
+        color: var(--text-primary) !important;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.3)) !important;
+        border-color: rgba(71, 85, 105, 0.5) !important;
+    }
+    
+    /* Override Bootstrap default table styles */
+    .table-striped tbody tr:nth-of-type(odd) {
+        background-color: rgba(30, 41, 59, 0.6) !important;
+    }
+    
+    .table-striped tbody tr:nth-of-type(odd) td {
+        background-color: rgba(30, 41, 59, 0.6) !important;
+        color: var(--text-primary) !important;
+    }
+    
+    .table-striped tbody tr:nth-of-type(even) {
+        background-color: rgba(51, 65, 85, 0.6) !important;
+    }
+    
+    .table-striped tbody tr:nth-of-type(even) td {
+        background-color: rgba(51, 65, 85, 0.6) !important;
+        color: var(--text-primary) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div>
+                            <h2 class="fw-bold mb-2 text-gradient">
+                                <i class="bi bi-gear-fill me-2"></i>Admin Dashboard
+                            </h2>
+                            <p class="text-muted mb-0">Manage elections and view system statistics</p>
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{{ url_for('admin_settings') }}" class="btn btn-outline-primary btn-lg">
+                                <i class="bi bi-envelope-fill me-2"></i><span class="d-none d-md-inline">SMTP</span> Settings
+                            </a>
+                            <a href="{{ url_for('create_election') }}" class="btn btn-primary btn-lg">
+                                <i class="bi bi-plus-circle-fill me-2"></i>Create Election
+                            </a>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-list-check-fill me-2"></i>All Elections
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if elections %}
+                    <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+                        <table class="table table-hover align-middle" style="min-width: 600px;">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Status</th>
+                                    <th>Candidates</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for election in elections %}
+                                <tr>
+                                    <td><strong>{{ election.title }}</strong></td>
+                                    <td>{{ election.start_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>{{ election.end_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        {% if election.is_active %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> Active
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ election.candidates|length }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <a href="{{ url_for('election_detail', election_id=election.id) }}" class="btn btn-sm btn-primary">
+                                                <i class="bi bi-eye-fill"></i> <span class="d-none d-sm-inline">View</span>
+                                            </a>
+                                            <a href="{{ url_for('results', election_id=election.id) }}" class="btn btn-sm btn-success">
+                                                <i class="bi bi-bar-chart-fill"></i> <span class="d-none d-sm-inline">Results</span>
+                                            </a>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteElection({{ election.id }}, '{{ election.title }}', this)">
+                                                <i class="bi bi-trash-fill"></i> <span class="d-none d-sm-inline">Delete</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 5rem; color: #d1d5db;"></i>
+                        <h5 class="text-muted mt-3 mb-3">No elections created yet</h5>
+                        <a href="{{ url_for('create_election') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle-fill me-2"></i>Create First Election
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1));">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-diagram-3-fill me-2"></i>Blockchain Stats
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="blockchain-stats">
+                    <div class="text-center py-3">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-2 mb-0" style="color: var(--text-muted) !important;">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-link-45deg me-2"></i>API Endpoints
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-3">
+                        <a href="{{ url_for('blockchain_explorer') }}" class="text-decoration-none d-flex align-items-center">
+                            <i class="bi bi-diagram-3-fill me-3" style="font-size: 1.5rem; color: #6366f1;"></i>
+                            <div>
+                                <strong>Blockchain Explorer</strong>
+                                <div class="text-muted small">GUI Interface</div>
+                            </div>
+                        </a>
+                    </li>
+                    <li class="mb-3">
+                        <a href="{{ url_for('api_blockchain') }}" target="_blank" class="text-decoration-none d-flex align-items-center">
+                            <i class="bi bi-code-slash me-3" style="font-size: 1.5rem; color: #8b5cf6;"></i>
+                            <div>
+                                <strong>Blockchain API</strong>
+                                <div class="text-muted small">JSON Format</div>
+                            </div>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('api_stats') }}" target="_blank" class="text-decoration-none d-flex align-items-center">
+                            <i class="bi bi-bar-chart-fill me-3" style="font-size: 1.5rem; color: #10b981;"></i>
+                            <div>
+                                <strong>Statistics API</strong>
+                                <div class="text-muted small">System Stats</div>
+                            </div>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function deleteElection(electionId, electionTitle, buttonElement) {
+        const confirmed = confirm(`Are you sure you want to delete the election "${electionTitle}"?\n\nThis action cannot be undone and will also delete all associated candidates. Votes in the blockchain will remain but won't be associated with this election.`);
+        
+        if (!confirmed) {
+            return;
+        }
+        
+        // Show loading state
+        const deleteBtn = buttonElement;
+        const originalHtml = deleteBtn.innerHTML;
+        deleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Deleting...';
+        deleteBtn.disabled = true;
+        
+        try {
+            const response = await fetch(`/admin/delete_election/${electionId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Show success message
+                alert('✅ Election deleted successfully!');
+                // Reload the page to refresh the table
+                window.location.reload();
+            } else {
+                alert('❌ Error: ' + result.message);
+                deleteBtn.innerHTML = originalHtml;
+                deleteBtn.disabled = false;
+            }
+        } catch (error) {
+            alert('❌ An error occurred while deleting the election. Please try again.');
+            console.error('Error:', error);
+            deleteBtn.innerHTML = originalHtml;
+            deleteBtn.disabled = false;
+        }
+    }
+    
+    async function loadStats() {
+        try {
+            const response = await fetch('{{ url_for("api_stats") }}');
+            const data = await response.json();
+            
+            document.getElementById('blockchain-stats').innerHTML = `
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(71, 85, 105, 0.3);">
+                            <div class="stat-number" style="font-size: 2rem;">${data.total_blocks}</div>
+                            <div class="text-muted small" style="color: var(--text-muted) !important;">Total Blocks</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(71, 85, 105, 0.3);">
+                            <div class="stat-number" style="font-size: 2rem;">${data.total_votes}</div>
+                            <div class="text-muted small" style="color: var(--text-muted) !important;">Total Votes</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(71, 85, 105, 0.3);">
+                            <div class="stat-number" style="font-size: 2rem;">${data.pending_votes}</div>
+                            <div class="text-muted small" style="color: var(--text-muted) !important;">Pending Votes</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(71, 85, 105, 0.3);">
+                            <div class="stat-number" style="font-size: 2rem;">${data.difficulty}</div>
+                            <div class="text-muted small" style="color: var(--text-muted) !important;">Difficulty</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="text-center p-3 rounded" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(71, 85, 105, 0.3);">
+                            <strong style="color: var(--text-primary);">Chain Valid:</strong> 
+                            <span class="badge ${data.is_valid ? 'bg-success' : 'bg-danger'} ms-2">${data.is_valid ? 'Yes' : 'No'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            document.getElementById('blockchain-stats').innerHTML = '<div class="alert alert-danger">Error loading stats</div>';
+        }
+    }
+    
+    loadStats();
+    setInterval(loadStats, 5000);
+</script>
+{% endblock %}

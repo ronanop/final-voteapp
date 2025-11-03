@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Create Election - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .candidate-entry {
+        background: rgba(255, 255, 255, 0.5);
+        border: 2px solid rgba(99, 102, 241, 0.2);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .candidate-entry:hover {
+        border-color: #6366f1;
+        background: rgba(255, 255, 255, 0.8);
+        box-shadow: 0 4px 6px rgba(99, 102, 241, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-plus-circle-fill me-2"></i>Create New Election
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('create_election') }}">
+                    <div class="mb-4">
+                        <label for="title" class="form-label">
+                            <i class="bi bi-pencil-square me-2"></i>Election Title *
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="title" name="title" required placeholder="Enter election title">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="description" class="form-label">
+                            <i class="bi bi-card-text me-2"></i>Description
+                        </label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Enter election description (optional)"></textarea>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label for="start_date" class="form-label">
+                                <i class="bi bi-calendar-event me-2"></i>Start Date & Time *
+                            </label>
+                            <input type="datetime-local" class="form-control form-control-lg" id="start_date" name="start_date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_date" class="form-label">
+                                <i class="bi bi-calendar-check me-2"></i>End Date & Time *
+                            </label>
+                            <input type="datetime-local" class="form-control form-control-lg" id="end_date" name="end_date" required>
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="mb-0 fw-bold">
+                            <i class="bi bi-people-fill me-2"></i>Candidates
+                        </h5>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addCandidate()">
+                                <i class="bi bi-plus-circle me-2"></i><span class="d-none d-sm-inline">Add </span>Candidate
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeCandidate()">
+                                <i class="bi bi-dash-circle me-2"></i>Remove
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="candidates-container">
+                        <div class="candidate-entry mb-3 p-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Candidate Name *</label>
+                                    <input type="text" class="form-control" name="candidate_name" required placeholder="Enter candidate name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Description</label>
+                                    <input type="text" class="form-control" name="candidate_description" placeholder="Optional description">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="candidate-entry mb-3 p-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Candidate Name *</label>
+                                    <input type="text" class="form-control" name="candidate_name" required placeholder="Enter candidate name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Description</label>
+                                    <input type="text" class="form-control" name="candidate_description" placeholder="Optional description">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle-fill me-2"></i>Create Election
+                        </button>
+                        <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function addCandidate() {
+        const container = document.getElementById('candidates-container');
+        const newEntry = document.createElement('div');
+        newEntry.className = 'candidate-entry mb-3 p-4';
+        newEntry.innerHTML = `
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Candidate Name *</label>
+                    <input type="text" class="form-control" name="candidate_name" required placeholder="Enter candidate name">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-control" name="candidate_description" placeholder="Optional description">
+                </div>
+            </div>
+        `;
+        container.appendChild(newEntry);
+        newEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    
+    function removeCandidate() {
+        const container = document.getElementById('candidates-container');
+        if (container.children.length > 1) {
+            container.removeChild(container.lastChild);
+        } else {
+            alert('You need at least one candidate.');
+        }
+    }
+    
+    // Set default datetime values
+    const now = new Date();
+    const startDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const endDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000 - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    
+    document.getElementById('start_date').value = startDate;
+    document.getElementById('end_date').value = endDate;
+</script>
+{% endblock %}
+
+
+

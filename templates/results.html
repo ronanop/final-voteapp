@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Results - {{ election.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-item {
+        transition: all 0.3s ease;
+        padding: 1.5rem;
+        background: rgba(30, 41, 59, 0.6);
+        border-radius: 16px;
+        margin-bottom: 1.5rem;
+        border: 2px solid rgba(71, 85, 105, 0.3);
+        color: var(--text-primary);
+    }
+
+    .result-item:hover {
+        transform: translateX(5px);
+        background: rgba(30, 41, 59, 0.8);
+        border-color: #6366f1;
+    }
+
+    .result-item.winner {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(16, 185, 129, 0.15));
+        border-color: #10b981;
+    }
+    
+    .result-item h5,
+    .result-item p {
+        color: var(--text-primary);
+    }
+
+    .winner-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.875rem;
+        box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                    <div>
+                        <h2 class="fw-bold mb-2 text-gradient">
+                            <i class="bi bi-bar-chart-fill me-2"></i>Election Results
+                        </h2>
+                        <h3 class="mb-2" style="font-size: clamp(1.25rem, 4vw, 1.75rem);">{{ election.title }}</h3>
+                        <p class="text-muted mb-0">{{ election.description or 'No description available' }}</p>
+                    </div>
+                    <span class="badge bg-success" style="font-size: 1rem; padding: 0.75rem 1.25rem;">
+                        <i class="bi bi-shield-check-fill me-2"></i><span class="d-none d-sm-inline">Blockchain</span> Verified
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4 g-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="mb-3">
+                <i class="bi bi-check2-circle" style="font-size: 3rem; color: #6366f1;"></i>
+            </div>
+            <div class="stat-number">{{ total_votes }}</div>
+            <div class="text-muted fw-semibold">Total Votes</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="mb-3">
+                <i class="bi bi-people" style="font-size: 3rem; color: #8b5cf6;"></i>
+            </div>
+            <div class="stat-number">{{ results|length }}</div>
+            <div class="text-muted fw-semibold">Candidates</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="mb-3">
+                <i class="bi bi-shield-check" style="font-size: 3rem; color: #10b981;"></i>
+            </div>
+            <div class="stat-number">
+                <i class="bi bi-shield-check-fill" style="font-size: 3rem; background: linear-gradient(135deg, #10b981, #059669); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+            </div>
+            <div class="text-muted fw-semibold">Blockchain Verified</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-trophy-fill me-2"></i>Vote Count
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if results %}
+                    {% for result in results %}
+                    <div class="result-item {% if loop.index == 1 %}winner{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <h5 class="mb-0 fw-bold">
+                                    <i class="bi bi-person-circle me-2"></i>{{ result.name }}
+                                </h5>
+                                {% if loop.index == 1 and total_votes > 0 %}
+                                <span class="winner-badge">
+                                    <i class="bi bi-trophy-fill"></i>Winner
+                                </span>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-primary badge-custom" style="font-size: 1.1rem;">
+                                {{ result.votes }} vote{{ 's' if result.votes != 1 else '' }}
+                            </span>
+                        </div>
+                        {% if total_votes > 0 %}
+                        {% set percentage = (result.votes / total_votes * 100) %}
+                        <div class="progress mb-2" style="height: 40px;">
+                            <div class="progress-bar {% if loop.index == 1 %}bg-success{% else %}bg-primary{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ percentage }}%; transition: width 1s ease;"
+                                 aria-valuenow="{{ result.votes }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="{{ total_votes }}">
+                                <span class="fw-bold" style="font-size: 1rem;">{{ "%.1f"|format(percentage) }}%</span>
+                            </div>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            {{ result.votes }} out of {{ total_votes }} total votes
+                        </div>
+                        {% else %}
+                        <div class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            No votes cast yet
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 5rem; color: #d1d5db;"></i>
+                        <p class="text-muted mt-3">No votes have been cast yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <a href="{{ url_for('election_detail', election_id=election.id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Election
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-house-fill me-2"></i>Home
+        </a>
+    </div>
+</div>
+{% endblock %}
